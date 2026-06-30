@@ -1,10 +1,10 @@
 import crypto from 'crypto';
-const Rooms = new set();
+const Rooms = new Set();
 
-export default async function createRoom(req, res) {
+export  async function createRoom(req, res) {
   try{
     const roomId = crypto.randomUUID().replace(/-/g, "");
-    Rooms.set(roomId);
+    Rooms.add(roomId);
     return res.json(roomId);
   }
   catch(err){
@@ -12,6 +12,6 @@ export default async function createRoom(req, res) {
   }
 }
 
-export default function findRoom(roomId){
-  return Rooms.get(roomId);
+export  function findRoom(roomId){
+  return Rooms.has(roomId);
 }

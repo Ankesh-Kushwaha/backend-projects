@@ -11,10 +11,10 @@ export default async function messageHandler(socket, message) {
             const room = await findRoom(data.roomId);
             const username = data.username;
 
-            if (!room) {
-                socket.send(JSON.stringify({
-                    type: "ERROR",
-                    message: "Room not found"
+           if (!room) {
+                s ocket.send(JSON.stringify({
+                     type: "ERROR",
+                   message: "Room not found"
                 }));
                 return;
             }

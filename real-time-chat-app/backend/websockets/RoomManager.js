@@ -1,58 +1,91 @@
-class RoomManager{
+class RoomManager {
   constructor() {
-    if (RoomManager.instance) return RoomManager.instance;
+    if (RoomManager.instance) {
+      return RoomManager.instance;
+    }
 
-    this.rooms = new Map(); //roomId----><set<sockets>
-    this.sockets = new Map();//sockets----> roomId;
+    // roomId -> Set<WebSocket>
+    this.rooms = new Map();
+
+    // WebSocket -> roomId
+    this.sockets = new Map();
+
     RoomManager.instance = this;
   }
 
-  joinRoom(roomId,socket){
+  joinRoom(roomId, socket) {
     if (!this.rooms.has(roomId)) {
       this.rooms.set(roomId, new Set());
     }
-    
-    this.rooms.get(roomId).add(socket);
-    this.sockets.set(roomId);
-    console.log(`user joined room with id ${roomId} totalConnections:${this.rooms.get(roomId).size}`)
+
+    const roomSockets = this.rooms.get(roomId);
+
+    // Prevent duplicate joins
+    if (roomSockets.has(socket)) {
+      return;
+    }
+
+    roomSockets.add(socket);
+    this.sockets.set(socket, roomId);
+
+    console.log(
+      `User joined room ${roomId}. Total connections: ${roomSockets.size}`
+    );
   }
 
   leaveRoom(socket) {
     const roomId = this.sockets.get(socket);
+
     if (!roomId) return;
 
-     const totalSockets=this.rooms.get(roomId);
-     if(!totalSockets) return;
+    const roomSockets = this.rooms.get(roomId);
 
-     totalSockets.delete(socket);
-     if(totalSockets.size==0){
-       this.rooms.delete(roomId);
-    }
+    if (!roomSockets) return;
+
+    roomSockets.delete(socket);
     this.sockets.delete(socket);
 
-    console.log(`user left the room with id:${roomId} totalConnections:${this.rooms.get(roomId).size}`);
+    if (roomSockets.size === 0) {
+      this.rooms.delete(roomId);
+      console.log(`Room ${roomId} deleted`);
+    } else {
+      console.log(
+        `User left room ${roomId}. Total connections: ${roomSockets.size}`
+      );
+    }
   }
 
-  getRoomsTotalSocket(roomId) {
+  getRoomSockets(roomId) {
     return this.rooms.get(roomId);
   }
 
-  getSocketRoomId(socket){
+  getSocketRoomId(socket) {
     return this.sockets.get(socket);
   }
 
-  broadcast(roomId,senderSocket, data) {
-    const parsedData = JSON.stringify(data);
-    const totalRoomSockets = this.rooms.get(roomId);
-    
-    for(const socket of filteredTotalSockets){
-      if(socket.readyState==socket.OPEN){
-          if(socket!==senderSocket){
-            socket.send(parsedData);
-          }
+  isSocketInRoom(socket) {
+    return this.sockets.has(socket);
+  }
+
+  broadcast(roomId, senderSocket, data) {
+    const roomSockets = this.rooms.get(roomId);
+
+    if (!roomSockets) {
+      console.log(`Room ${roomId} not found`);
+      return;
+    }
+
+    const message = JSON.stringify(data);
+
+    for (const socket of roomSockets) {
+      if (
+        socket.readyState === socket.OPEN &&
+        socket !== senderSocket
+      ) {
+        socket.send(message);
       }
     }
-  } 
+  }
 }
 
 export default new RoomManager();
